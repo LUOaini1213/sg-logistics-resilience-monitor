@@ -117,7 +117,71 @@
   "tau_a_held": {
    "tau_a": 30.0,
    "glp_rmse": 2.279,
-   "tau_q": 127.79
+   "tau_q": 127.79,
+   "calls_r2": 0.685,
+   "tpc_r2": 0.873
+  },
+  "holdout": {
+   "tau_q_fit_to_june_2024": 400.0,
+   "tau_q_search_max": 400.0,
+   "h2_2024": {
+    "bab": {
+     "rmse_model": 11.54,
+     "rmse_flat": 11.16,
+     "observed_mean": 42.31,
+     "model_mean": 32.35
+    },
+    "cape": {
+     "rmse_model": 17.58,
+     "rmse_flat": 18.05,
+     "observed_mean": 137.69,
+     "model_mean": 129.72
+    },
+    "glp": {
+     "rmse_model": 1.57,
+     "rmse_flat": 1.72,
+     "observed_mean": 52.73,
+     "model_mean": 53.71
+    },
+    "calls": {
+     "rmse_model": 34.88,
+     "rmse_flat": 12.33,
+     "observed_mean": 263.04,
+     "model_mean": 231.12
+    },
+    "tpc": {
+     "rmse_model": 415.16,
+     "rmse_flat": 129.46,
+     "observed_mean": 3021.05,
+     "model_mean": 3399.59
+    }
+   },
+   "y2025": {
+    "bab": {
+     "rmse_model": 11.69,
+     "rmse_flat": 11.39,
+     "observed_mean": 46.96,
+     "model_mean": 37.19
+    },
+    "cape": {
+     "rmse_model": 15.87,
+     "rmse_flat": 16.33,
+     "observed_mean": 141.46,
+     "model_mean": 134.16
+    },
+    "calls": {
+     "rmse_model": 10.42,
+     "rmse_flat": 20.34,
+     "observed_mean": 278.62,
+     "model_mean": 278.83
+    },
+    "tpc": {
+     "rmse_model": 327.21,
+     "rmse_flat": 100.97,
+     "observed_mean": 3074.29,
+     "model_mean": 2781.05
+    }
+   }
   },
   "glp_rmse_fitted": 1.363,
   "peak_calls_drop_pct": 13.3,

@@ -132,6 +132,38 @@ def test_calibration_recovers_known_parameters(synthetic):
     assert all(s > 0 for s in cov["se"]) and all(a >= s for a, s in zip(cov["se_ar1"], cov["se"]))
 
 
+def test_holdout_scores_only_unseen_data(synthetic):
+    """On data made by the model, a fit cut at June 2024 beats the flat line; the split has no overlap."""
+    truth, fake, _ = synthetic
+    past, test = C.window(fake, C.START, C.HOLDOUT_FIT_END), C.window(fake, C.dt.date(2024, 7, 1), C.END)
+    assert past["weeks"][-1] == C.HOLDOUT_FIT_END and test["weeks"][0] == C.dt.date(2024, 7, 7)
+    assert past["weeks"] + test["weeks"] == fake["weeks"] and past["calls"] + test["calls"] == fake["calls"]
+    assert past["tpc_months"][-1] == "2024-06" and past["tpc"] + test["tpc"] == fake["tpc"]
+    rows = {r["series"]: r for r in C.holdout_rows("x", truth, fake, C.HOLDOUT_FIT_END, C.END)}
+    assert rows["calls"]["n"] == 26 and rows["tpc"]["n"] == 6
+    spring = [v for w, v in zip(fake["weeks"], fake["calls"]) if C.dt.date(2024, 1, 1) <= w <= C.HOLDOUT_FIT_END]
+    assert rows["calls"]["flat"] == pytest.approx(sum(spring) / len(spring))
+    assert rows["tpc"]["rmse_model"] < 0.02 * fake["tpc_base"] < rows["tpc"]["rmse_flat"]
+
+
+def test_committed_holdout_follows_from_the_data():
+    """Both holdout cases recomputed; the shortened fit is redone at the committed onset only."""
+    def rows(case):
+        return {r["series"]: r for r in csv.DictReader(open(ROOT / "outputs" / "maritime" / "sd_holdout.csv",
+                                                            encoding="utf-8")) if r["case"] == case}
+    long = C.observed(end=C.CHECK_END)
+    t0 = C.day(C.dt.date(2023, 12, 14))
+    cut = C.calibrate(C.window(C.observed(), C.START, C.HOLDOUT_FIT_END), onset_days=[t0])["params"]
+    full = C.calibrate(C.observed(), onset_days=[t0])["params"]
+    for case, p, a, b, n in (("fit to June 2024", cut, C.HOLDOUT_FIT_END, C.END, 5),
+                             ("full fit", full, C.END, C.CHECK_END, 4)):
+        want, got = rows(case), C.holdout_rows(case, p, long, a, b)
+        assert len(got) == len(want) == n
+        for r in got:
+            for k in ("rmse_model", "rmse_flat", "observed_mean"):
+                assert r[k] == pytest.approx(float(want[r["series"]][k]), rel=2e-3, abs=0.01), (case, r["series"], k)
+
+
 def test_committed_fit_statistics_follow_from_committed_parameters():
     rows = {r["parameter"]: r for r in csv.DictReader(open(ROOT / "outputs" / "maritime" / "sd_parameters.csv",
                                                             encoding="utf-8"))}

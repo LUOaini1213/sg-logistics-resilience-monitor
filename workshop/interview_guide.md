@@ -60,7 +60,7 @@ Links: `capacity -> reliability`, `reliability -> bunching`, `bunching -> capaci
    discharge more boxes per call to recover schedules?
 10. Which measures shortened waits fastest (berths, yard, manpower, schedule coordination)? How long
     did each take to work? The model fits a build-up and recovery time of about 166 days for the
-    2024 Singapore episode; does that match what you saw?
+    2024 Singapore episode, but TEU per call stayed high through 2025; does that match what you saw?
 11. While ships waited at anchor, how much capacity did your network lose?
 
 ## Market and supply (5 minutes)

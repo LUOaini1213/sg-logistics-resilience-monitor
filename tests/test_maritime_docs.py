@@ -27,6 +27,7 @@ def test_every_hand_entered_input_is_labelled():
     for path in files:
         rows = read_csv(path)
         assert rows and "label" in rows[0], path.name
+        assert all(None not in r and None not in r.values() for r in rows), f"{path.name}: ragged row"
         assert provenance_problems(rows, path.name) == []
     counts = {r["file"]: r for r in read_csv(OUT / "provenance_summary.csv")}
     assert len(counts) == len(files)
@@ -106,6 +107,24 @@ def test_readme_maritime_numbers_match_the_results():
     has(f"time constant of {sd['params']['tau_q']:.0f} days (95% interval {sd['ci95']['tau_q'][0]:.0f} to "
         f"{sd['ci95']['tau_q'][1]:.0f})")
     has(f"reaches a {sd['peak_calls_drop_pct']}% fall in calls where the data show {sd['obs_calls_drop_pct']}%")
+    has(f"moves the estimate to {sd['tau_a_held']['tau_q']:.0f}")
+    h, y = sd["holdout"]["h2_2024"], sd["holdout"]["y2025"]
+    assert sd["holdout"]["tau_q_fit_to_june_2024"] == sd["holdout"]["tau_q_search_max"]
+    has(f"runs to the {sd['holdout']['tau_q_search_max']:.0f}-day end of its search range")
+    has(f"larger than the flat line's: RMSE {h['calls']['rmse_model']:.1f} against {h['calls']['rmse_flat']:.1f} "
+        f"calls a week, {h['tpc']['rmse_model']:.0f} against {h['tpc']['rmse_flat']:.0f} TEU per call")
+    has(f"does better on calls ({y['calls']['rmse_model']:.1f} against {y['calls']['rmse_flat']:.1f}) but not on "
+        f"TEU per call ({y['tpc']['rmse_model']:.0f} against {y['tpc']['rmse_flat']:.0f}): the model has it "
+        f"falling back to {y['tpc']['model_mean']:,.0f} on average, and it stayed at {y['tpc']['observed_mean']:,.0f}")
+    for part in (h, y):
+        for k in set(part) & {"bab", "cape", "glp"}:
+            assert 0.9 < part[k]["rmse_model"] / part[k]["rmse_flat"] < 1.1, k      # "within about 10%"
+    tor = read_csv(OUT / "voyage_tornado.csv")
+    ends = [float(r[c]) for r in tor for c in ("breakeven_pct_low", "breakeven_pct_high")]
+    has(f"anywhere from {min(ends):.2f}% to {max(ends):.2f}%")
+    base = {r["name"]: float(r["value"]) for r in read_csv(ROOT / "data" / "inputs" / "voyage_parameters.csv")}
+    has(f"The charter rate ({base['charter_usd_day']:,.0f} USD a day), hull value "
+        f"({base['hull_value_usd'] / 1e6:.0f} million USD)")
     has(f"the Cape round voyage takes {v['cape_days']:.2f} days against {v['suez_days']:.2f} via Suez, needs "
         f"{v['extra_ships_weekly']:.2f} more ships for a weekly service and burns {v['extra_fuel_t']:,} t more fuel")
     has(f"**{v['breakeven_war_risk_pct']:.3f}% of hull value per transit**")

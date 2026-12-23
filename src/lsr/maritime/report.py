@@ -147,6 +147,8 @@ def sd_outputs(res: dict) -> dict:
             blk, unit, meaning = SD_META[name]
             low = est - 1.96 * sea
             status = "estimated"
+            if b == "singapore":
+                status = "estimated, given adapt = 1, tau_k = tau_q and the reliability block"
             if unit == "days" and low < 0:
                 low, status = 0.0, "estimated (Wald interval truncated at zero)"
             rows.append({"block": blk, "parameter": name, "estimate": round(est, 4), "se": round(se, 4),
@@ -225,6 +227,14 @@ def sd_outputs(res: dict) -> dict:
         {"case": "held", "tau_a": ta_alt, "beta": round(alt.beta, 4), "tau_q": round(alt.tau_q, 2),
          "glp_rmse": round(alt_stats["glp"]["rmse"], 3), "calls_r2": round(alt_stats["calls"]["r2"], 3),
          "tpc_r2": round(alt_stats["tpc"]["r2"], 3)}])
+    # Out of sample: the same fit cut at June 2024, and the full fit run on through 2025.
+    long = C.observed(end=C.CHECK_END)
+    cut = C.calibrate(C.window(obs, C.START, C.HOLDOUT_FIT_END))["params"]
+    hold = C.holdout_rows("fit to June 2024", cut, long, C.HOLDOUT_FIT_END, C.END) \
+        + C.holdout_rows("full fit", p, long, C.END, C.CHECK_END)
+    write_csv(OUT / "sd_holdout.csv", [{k: (round(v, 2) if isinstance(v, float) else v) for k, v in h.items()}
+                                       for h in hold])
+    hs = {("h2_2024" if h["case"] != "full fit" else "y2025", h["series"]): h for h in hold}
     # Figure: observed against fitted, plus the (cited-scale) absorbed capacity.
     days = [C.START + dt.timedelta(days=i) for i in range(C.N_DAYS)]
     panels = []
@@ -254,7 +264,12 @@ def sd_outputs(res: dict) -> dict:
         "tau_a_days": round(p.tau_a, 2), "tau_a_profile_max_days": max(ta_ok),
         "a_scale": round(a_scale, 4),
         "tau_a_held": {"tau_a": ta_alt, "glp_rmse": round(alt_stats["glp"]["rmse"], 3),
-                       "tau_q": round(alt.tau_q, 2)},
+                       "tau_q": round(alt.tau_q, 2), "calls_r2": round(alt_stats["calls"]["r2"], 3),
+                       "tpc_r2": round(alt_stats["tpc"]["r2"], 3)},
+        "holdout": {"tau_q_fit_to_june_2024": round(cut.tau_q, 1), "tau_q_search_max": C.TAU_Q_RANGE[1],
+                    **{w: {s: {kk: round(h[kk], 2) for kk in ("rmse_model", "rmse_flat", "observed_mean",
+                                                              "model_mean")}
+                           for (w2, s), h in hs.items() if w2 == w} for w in ("h2_2024", "y2025")}},
         "glp_rmse_fitted": round(st["glp"]["rmse"], 3),
         "peak_calls_drop_pct": round(100.0 * (1.0 - min(m["calls"]) / obs["calls_base"]), 1),
         "peak_tpc_rise_pct": round(100.0 * (max(m["tpc"]) / obs["tpc_base"] - 1.0), 1),

@@ -24,6 +24,8 @@ control (no-op) mutant: survived - harness can report survivors
   caught   calibrate.py: Nelder-Mead reflects toward the worst point
   caught   calibrate.py: golden-section keeps the wrong side
   caught   calibrate.py: onset interval ignores autocorrelation
+  caught   calibrate.py: holdout scored on fitted data as well
+  caught   calibrate.py: flat line taken from the test window
   caught   scenarios.py: alarm persistence off by one
   caught   scenarios.py: alarm closes a day late
   caught   scenarios.py: route plus port alarm no longer an Alert
@@ -43,5 +45,5 @@ control (no-op) mutant: survived - harness can report survivors
   caught   inputs.py: access date not required
   caught   paper.py: number formats ignored in the paper
   caught   paper.py: list index ignored in paper placeholders
-43/43 planted bugs caught
+45/45 planted bugs caught
 exit=0
