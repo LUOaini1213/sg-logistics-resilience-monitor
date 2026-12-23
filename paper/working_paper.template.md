@@ -55,8 +55,8 @@ lists what could not be verified).
   allowance on 12 November 2026, the ECB euro rate, and war-risk premiums reported by Reuters. The
   charter rate, the ship's net tonnage and hull value, auxiliary fuel and port times are assumptions.
 - **Text corpus.** {{extraction.passages}} passages from UNCTAD's *Review of Maritime Transport 2024*
-  (chapters II and III, CC BY 3.0 IGO), two MPA statements and an MOT parliamentary reply. Their terms
-  do not allow republication, so only hashes, anchor phrases and quotes of at most 14 words are kept.
+  (chapters II and III, CC BY 3.0 IGO), two MPA statements and an MOT parliamentary reply. MPA's and
+  MOT's terms do not allow republication, so only hashes, anchor phrases and quotes of at most 14 words are kept.
 
 # 3. Methods
 

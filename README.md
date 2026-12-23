@@ -7,8 +7,9 @@ against 8 labelled disruptions (2020–2026), a static dashboard and a tabletop 
 2023–2026 holdout (alarms firing at random at each indicator's own false-alarm rate would catch about 1.9
 and 2.5), at **0.79 false alarms per indicator-year**; the Bab el-Mandeb alarm was readable **152 days**
 before MPA's 30 May 2024 congestion statement.
-**Limits:** 8 events are too few for tight recall intervals; public data cannot see berth waits, yards or
-rates; this is a reproducible snapshot of data fetched 13 October 2026, not a live feed.
+**Limits:** 8 events are too few for tight recall intervals; one of the 8 holdout pairs (TEU per call) is not
+a clean test, because that indicator's form was chosen after seeing both periods; public data cannot see berth
+waits, yards or rates; this is a reproducible snapshot of data fetched 13 October 2026, not a live feed.
 
 **Dashboard:** https://luoaini1213.github.io/sg-logistics-resilience-monitor/
 
@@ -291,9 +292,9 @@ working paper ([`paper/working_paper.pdf`](paper/working_paper.pdf)).
   **0.302% of hull value per transit**; at the 1% reported for the southern Red Sea in July 2026 the
   Cape is cheaper by 99.68 USD per TEU. The charter rate (60,000 USD a day), hull value (150 million USD)
   and canal tonnage are assumptions, not sourced figures. Moving one input at a time puts the break-even
-  anywhere from 0.10% to 0.62%, so the model does not settle the choice near the 0.3% reported before
-  July 2026. The bunker price, the length of the Cape detour and the Cape
-  speed move it most ([`voyage_tornado.svg`](outputs/maritime/figures/voyage_tornado.svg)).
+  anywhere from 0.10% to 0.62%, and errors in several inputs at once would widen that, so the
+  model does not settle the choice near the 0.3% reported before July 2026. The bunker price, the length of
+  the Cape detour and the Cape speed move it most ([`voyage_tornado.svg`](outputs/maritime/figures/voyage_tornado.svg)).
 - **Forward scenarios** (`scenarios.py`): 2,000 seeded draws each over 26 weeks from 5 October 2026,
   through the selected detector and the ladder, with the same noise as a noise-only control so that
   increments are attributable ([`scenario_ladder.csv`](outputs/maritime/scenario_ladder.csv)). These are
@@ -319,8 +320,9 @@ working paper ([`paper/working_paper.pdf`](paper/working_paper.pdf)).
   0.16 and 0.33; `gemma3:4b` 0.53 and 0.44
   ([`extraction_scores.csv`](outputs/maritime/extraction_scores.csv)). Two runs of `qwen3.5:4b` with the same
   settings shared 41 of 43 distinct links, so the runs are close to but not exactly
-  repeatable. The models are not called by the build or CI; their outputs are committed. The texts' terms do not allow
-  republishing them, so the repository keeps only hashes, anchor phrases and quotes of at most 14 words.
+  repeatable. The models are not called by the build or CI; their outputs are committed. MPA's and MOT's terms do not
+  allow republishing their pages (the UNCTAD report is CC BY 3.0 IGO), so the repository keeps only
+  hashes, anchor phrases and quotes of at most 14 words.
 - **Workshop pack** ([`workshop/`](workshop/)): an industry interview guide and a half-day workshop
   agenda built around the diagram. A one-page research-proposal outline is in
   [`paper/research_proposal_outline.md`](paper/research_proposal_outline.md).
