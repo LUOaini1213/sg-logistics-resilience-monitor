@@ -5,9 +5,9 @@ routing,tau_d,1.3434,0.733,0.8754,0.0,3.0592,estimated (Wald interval truncated 
 routing,tau_c,12.7234,3.0234,3.6106,5.6466,19.8001,estimated,days,Delay before diverted ships appear at the Cape
 routing,kappa,0.8686,0.0212,0.0253,0.8189,0.9182,estimated,-,Cape container transits gained per Bab el-Mandeb transit lost
 reliability,beta,0.1479,0.0055,0.0087,0.1307,0.165,estimated,-,Unreliability (share of late arrivals) per unit of absorbed capacity
-singapore,tau_q,165.9978,12.5258,17.9478,130.8202,201.1755,estimated,days,Bunching build-up time = adaptation time (tau_k tied to tau_q)
-singapore,theta_c,3.3133,0.1701,0.2437,2.8356,3.791,estimated,-,Relative fall in Singapore container calls per unit of bunching
-singapore,theta_t,5.0803,0.3605,0.5165,4.0679,6.0926,estimated,-,Relative rise in TEU per call per unit of bunching
+singapore,tau_q,165.9978,12.5258,17.9478,130.8202,201.1755,"estimated, given adapt = 1, tau_k = tau_q and the reliability block",days,Bunching build-up time = adaptation time (tau_k tied to tau_q)
+singapore,theta_c,3.3133,0.1701,0.2437,2.8356,3.791,"estimated, given adapt = 1, tau_k = tau_q and the reliability block",-,Relative fall in Singapore container calls per unit of bunching
+singapore,theta_t,5.0803,0.3605,0.5165,4.0679,6.0926,"estimated, given adapt = 1, tau_k = tau_q and the reliability block",-,Relative rise in TEU per call per unit of bunching
 reliability,tau_a,1.0,,,1.0,10.0,"estimated, at the lower bound of the search range; the interval is the profile bound on a grid",days,Delay between diversion and absorbed capacity (carries the whole routing-to-reliability delay)
 fixed,tau_u,1.0,,,,,assumed (data/inputs/sd_parameters.csv),days,Reliability response time
 fixed,adapt,1.0,,,,,assumed (data/inputs/sd_parameters.csv),share,Share of the bunching pressure that adaptation removes

@@ -16,7 +16,12 @@ Blocks follow the causal order, so each is fitted to its own data with the upstr
 
 Uncertainty: Gauss-Newton covariance of each block's parameters with one residual variance per
 series, inflated by (1 + rho) / (1 - rho) for lag-1 residual autocorrelation rho > 0, and a profile
-over the onset day. Sums use math.fsum and the optimisers use only arithmetic, so the fit is the
+over the onset day.
+
+Out-of-sample check (``holdout_rows``): the fit above and its R2 are in sample. The same fit cut at the
+end of June 2024 is scored on July-December 2024, and the full fit is run on through 2025, a year with
+no labelled event, each against a flat line at the mean since January 2024 of the data it was fitted to.
+Sums use math.fsum and the optimisers use only arithmetic, so the fit is the
 same on every platform.
 """
 from __future__ import annotations
@@ -40,6 +45,8 @@ PRE_MONTHS_TPC = ("2023-07", "2023-08", "2023-09", "2023-10", "2023-11")
 PRE_MONTHS_GLP = ("2023-06", "2023-07", "2023-08", "2023-09", "2023-10")
 ONSET_GRID = [dt.date(2023, 11, 20) + dt.timedelta(days=i) for i in range(42)]   # 20 Nov - 31 Dec 2023
 DOCUMENTED_ONSET = dt.date(2023, 12, 15)                                     # data/events.csv
+HOLDOUT_FIT_END = dt.date(2024, 6, 30)  # end of the shortened fit; a Sunday, so no week straddles it
+CHECK_END = dt.date(2025, 12, 31)       # 2025 has no labelled event in data/events.csv
 
 
 def day(d: dt.date) -> int:
@@ -58,7 +65,7 @@ def sd_(xs) -> float:
 
 
 # ------------------------------------------------------------------ data
-def observed(raw=RAW) -> dict:
+def observed(raw=RAW, end: dt.date = END) -> dict:
     cp = pd.read_csv(raw / "portwatch_chokepoints_daily.csv", parse_dates=["date"])
     pt = pd.read_csv(raw / "portwatch_ports_daily.csv", parse_dates=["date"])
 
@@ -70,7 +77,7 @@ def observed(raw=RAW) -> dict:
     series = {"bab": seven(cp, "Bab el-Mandeb Strait", "n_container"),
               "cape": seven(cp, "Cape of Good Hope", "n_container"),
               "calls": seven(pt, "Singapore", "portcalls_container")}
-    weeks = [FIRST_WEEK + dt.timedelta(days=7 * i) for i in range((END - FIRST_WEEK).days // 7 + 1)]
+    weeks = [FIRST_WEEK + dt.timedelta(days=7 * i) for i in range((end - FIRST_WEEK).days // 7 + 1)]
     out = {"weeks": weeks}
     for k, s in series.items():
         out[k] = [float(s.loc[pd.Timestamp(w)]) for w in weeks]
@@ -78,8 +85,8 @@ def observed(raw=RAW) -> dict:
         out[f"{k}_base"] = mean(pre)
         out[f"{k}_pre_sd"] = sd_(pre[::7])
     m = load_monthly(raw)["sg_teu_per_call"]
-    months = [f"{y}-{mo:02d}" for y in (2023, 2024) for mo in range(1, 13)
-              if (y, mo) >= (2023, 7)]
+    months = [f"{y}-{mo:02d}" for y in range(2023, end.year + 1) for mo in range(1, 13)
+              if (2023, 7) <= (y, mo) <= (end.year, end.month)]
     out["tpc_months"] = months
     out["tpc"] = [float(m.loc[pd.Timestamp(mo + "-01")]) for mo in months]
     out["tpc_base"] = mean(float(m.loc[pd.Timestamp(mo + "-01")]) for mo in PRE_MONTHS_TPC)
@@ -89,6 +96,20 @@ def observed(raw=RAW) -> dict:
     out["glp"] = [float(r["reliability_pct"]) for r in glp if r["used_in_fit"] == "1"]
     out["u0"] = 1.0 - mean(float(r["reliability_pct"]) for r in glp if r["month"] in PRE_MONTHS_GLP) / 100.0
     out["glp_pre_sd"] = sd_(float(r["reliability_pct"]) for r in glp if r["month"] in PRE_MONTHS_GLP)
+    return out
+
+
+def window(obs: dict, first: dt.date, last: dt.date) -> dict:
+    """The observations dated ``first`` to ``last`` (weeks by their last day). Pre-crisis baselines are kept."""
+    out = dict(obs)
+    keep = [i for i, w in enumerate(obs["weeks"]) if first <= w <= last]
+    out["weeks"] = [obs["weeks"][i] for i in keep]
+    for k in ("bab", "cape", "calls"):
+        out[k] = [obs[k][i] for i in keep]
+    for k in ("glp", "tpc"):
+        keep = [i for i, m in enumerate(obs[f"{k}_months"]) if f"{first:%Y-%m}" <= m <= f"{last:%Y-%m}"]
+        out[f"{k}_months"] = [obs[f"{k}_months"][i] for i in keep]
+        out[k] = [obs[k][i] for i in keep]
     return out
 
 
@@ -386,3 +407,25 @@ def tau_a_profile(obs: dict, p: sd.Params, grid: list[float]) -> list[dict]:
         r = residuals(q, obs)["glp"]
         out.append({"tau_a": ta, "beta": q.beta, "sse": sse(r)})
     return out
+
+
+def holdout_rows(case: str, p: sd.Params, obs: dict, fit_end: dt.date, test_end: dt.date) -> list[dict]:
+    """Errors of a fit to data up to ``fit_end`` on the observations after it, up to ``test_end``.
+
+    ``rmse_flat`` is a constant forecast: the mean of the fitted data since January 2024 (the diversion
+    already in place). ``obs`` must reach ``test_end``; series without data in the window are left out.
+    """
+    past = window(obs, dt.date(2024, 1, 1), fit_end)
+    test = window(obs, fit_end + dt.timedelta(days=1), test_end)
+    m = observables(p, test, sd.simulate(p, (test_end - START).days + 1))
+    rows = []
+    for k in ("bab", "cape", "glp", "calls", "tpc"):
+        y = test[k]
+        if not y:
+            continue
+        flat = mean(past[k])
+        rows.append({"case": case, "fit_to": str(fit_end), "test_to": str(test_end), "series": k, "n": len(y),
+                     "observed_mean": mean(y), "model_mean": mean(m[k]), "flat": flat,
+                     "rmse_model": math.sqrt(sse([a - b for a, b in zip(y, m[k])]) / len(y)),
+                     "rmse_flat": math.sqrt(sse([a - flat for a in y]) / len(y))})
+    return rows

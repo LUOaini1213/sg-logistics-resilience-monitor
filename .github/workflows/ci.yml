@@ -35,6 +35,6 @@ jobs:
         run: git diff --word-diff=porcelain --word-diff-regex='[^,]+' -- outputs/ docs/index.html paper/working_paper.md | grep -E '^[-+][^-+]' | head -40 | cut -c1-200 || true
       - name: No local machine paths in tracked text files
         run: |
-          if git grep -nIE '[A-Za-z]:[\/](Users|Documents and Settings)[\/]|/home/[a-z][a-z0-9_-]*/|/Users/[A-Za-z]' -- . ':!.github/workflows/ci.yml'; then
+          if git grep -nIE '[A-Za-z]:[\/]+(Users|Documents and Settings)[\/]|/home/[a-z][a-z0-9_-]*/|/Users/[A-Za-z]' -- . ':!.github/workflows/ci.yml'; then
             echo "local machine path found"; exit 1
           fi

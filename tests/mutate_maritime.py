@@ -68,6 +68,10 @@ MUTANTS = [
      "xr = clip([c[j] - (c[j] - pts[-1][j]) for j in range(n)])", "Nelder-Mead reflects toward the worst point"),
     ("calibrate.py", "        if fc <= fd:\n", "        if fc >= fd:\n", "golden-section keeps the wrong side"),
     ("calibrate.py", "<= 3.84 * inflation]", "<= 3.84]", "onset interval ignores autocorrelation"),
+    ("calibrate.py", "test = window(obs, fit_end + dt.timedelta(days=1), test_end)",
+     "test = window(obs, dt.date(2024, 1, 1), test_end)", "holdout scored on fitted data as well"),
+    ("calibrate.py", "        flat = mean(past[k])\n", "        flat = mean(y)\n",
+     "flat line taken from the test window"),
     # scenarios
     ("scenarios.py", "open_ = ~active & b & (run >= persist)", "open_ = ~active & b & (run > persist)",
      "alarm persistence off by one"),

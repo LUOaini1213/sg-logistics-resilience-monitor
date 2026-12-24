@@ -1,6 +1,6 @@
 ---
 title: "The long way round: Red Sea diversions, Singapore's port and a systems view built from public data"
-subtitle: "Working paper, 15 November 2026"
+subtitle: "Working paper, 15 November 2026, revised 24 December 2026"
 author: "Repository author (GitHub: LUOaini1213)"
 ---
 
@@ -10,7 +10,9 @@ This paper links four parts built only from public data and dated sources. A cau
 names {{cld.links}} links and {{cld.links_by_status.estimated}} of them are estimated. A stock-and-flow
 model, calibrated to 2023-24 transits, schedule reliability and Singapore port data, explains
 {{sd.r2.bab|.0%}} of the variance of Bab el-Mandeb container transits and {{sd.r2.calls|.0%}} of that of
-Singapore container calls. A voyage-cost model of an Asia-North Europe loop puts the war-risk premium at
+Singapore container calls in sample. Out of sample the Singapore part mostly fails: fitted to June 2024 it
+predicts the rest of the year worse than a flat line, and in 2025 TEU per call did not fall back as the
+model has it. A voyage-cost model of an Asia-North Europe loop puts the war-risk premium at
 which Suez and the Cape cost the same at {{voyage.breakeven_war_risk_pct|.2f}}% of hull value per
 transit, against 1-2% reported in July 2026. Seeded Monte Carlo scenarios, read through the
 repository's own alarm detector and activation ladder, show which future disruptions the ladder would
@@ -53,8 +55,8 @@ lists what could not be verified).
   allowance on 12 November 2026, the ECB euro rate, and war-risk premiums reported by Reuters. The
   charter rate, the ship's net tonnage and hull value, auxiliary fuel and port times are assumptions.
 - **Text corpus.** {{extraction.passages}} passages from UNCTAD's *Review of Maritime Transport 2024*
-  (chapters II and III, CC BY 3.0 IGO), two MPA statements and an MOT parliamentary reply. Their terms
-  do not allow republication, so only hashes, anchor phrases and quotes of at most 14 words are kept.
+  (chapters II and III, CC BY 3.0 IGO), two MPA statements and an MOT parliamentary reply. MPA's and
+  MOT's terms do not allow republication, so only hashes, anchor phrases and quotes of at most 14 words are kept.
 
 # 3. Methods
 
@@ -138,12 +140,29 @@ delay sits at the bottom of its search range, and the profile rejects delays abo
 reliability fit (RMSE {{sd.tau_a_held.glp_rmse|.2f}} against {{sd.glp_rmse_fitted|.2f}} percentage
 points). This is consistent with reliability falling as soon as ships were out of position, rather
 than gradually as absorbed capacity built up; the data cannot separate the two delays, so the model
-reports them as one. Singapore's response took longer: bunching built and faded with a time constant of
-{{sd.params.tau_q|.0f}} days (95% interval {{sd.ci95.tau_q.0|.0f}} to {{sd.ci95.tau_q.1|.0f}}). The
+reports them as one. Singapore's response took longer: within 2024, bunching is fitted by a time constant of
+{{sd.params.tau_q|.0f}} days (95% interval {{sd.ci95.tau_q.0|.0f}} to {{sd.ci95.tau_q.1|.0f}}). That interval
+takes full adaptation, equal build-up and recovery times and the reliability block as given, and
+understates the uncertainty: with the absorption delay held at 30 days the estimate is {{sd.tau_a_held.tau_q|.0f}} days, and both
+Singapore series fit better (R² {{sd.tau_a_held.calls_r2|.2f}} and {{sd.tau_a_held.tpc_r2|.2f}}). The
 smooth model under-states the peaks: it lowers calls by at most {{sd.peak_calls_drop_pct}}% and raises
 TEU per call by at most {{sd.peak_tpc_rise_pct}}%, against {{sd.obs_calls_drop_pct}}% and
 {{sd.obs_tpc_rise_pct}}% at the observed extremes. Residuals are autocorrelated (*ρ* up to
 {{sd.rho.reliability|.2f}}), and the intervals are inflated for it.
+
+**Out of sample.** The R² values above are in sample. Two checks use data the fit did not see, each against
+a flat line at the mean of the fitted data since January 2024 (`outputs/maritime/sd_holdout.csv`).
+
+{{table:sd_holdout}}
+
+Fitted to June 2024, before the recovery, the Singapore time constant runs to the end of its search range
+({{sd.holdout.tau_q_fit_to_june_2024|.0f}} days) and the block predicts the second half of the year worse than
+the flat line on both series: the recovery time is known only from having seen the recovery. The full fit,
+run on through 2025 (a year with no labelled event), follows the calls but not TEU per call, which
+averaged {{sd.holdout.y2025.tpc.observed_mean|,.0f}} where the model has it falling back to
+{{sd.holdout.y2025.tpc.model_mean|,.0f}}. So at least one assumption fails beyond 2024: that adaptation removes
+all the pressure, or that TEU per call measures bunching alone. For routing and reliability, the
+model and the flat line differ little: after the switch there is little left to predict.
 
 ## 4.3 Voyage economics
 
@@ -162,7 +181,8 @@ USD on a 150 million USD hull). At the 1% reported for the southern Red Sea at t
 per TEU carried. The break-even is most sensitive to the bunker price
 ({{voyage.tornado_top_range_pct.0.0|.2f}}-{{voyage.tornado_top_range_pct.0.1|.2f}}%), the length of the
 Cape detour ({{voyage.tornado_top_range_pct.1.0|.2f}}-{{voyage.tornado_top_range_pct.1.1|.2f}}%) and the
-speed on the Cape route ({{voyage.tornado_top_range_pct.2.0|.2f}}-{{voyage.tornado_top_range_pct.2.1|.2f}}%).
+speed on the Cape route ({{voyage.tornado_top_range_pct.2.0|.2f}}-{{voyage.tornado_top_range_pct.2.1|.2f}}%),
+so the model does not settle the choice near the 0.3% reported before July 2026.
 Costs that arise only on the Suez routing and are outside the model, such as crew bonuses for the
 high-risk area or war-risk cover on cargo (not verified here), would lower the break-even further, and
 crew safety is not priced at all.
@@ -178,14 +198,17 @@ attributable column matters. A Singapore Strait incident is the disruption the l
 adds an Alert in {{scenarios.ladder.strait.p_level2_attributable|.0%}} of draws, a median
 {{scenarios.ladder.strait.days_to_level2_p50|.0f}} days after the incident, because Malacca transits and
 Singapore calls fall together; waiting ships cost a median {{scenarios.strait_waiting_cost_usd_m.1|.0f}}
-million USD (5-95%: {{scenarios.strait_waiting_cost_usd_m.0|.0f}}-{{scenarios.strait_waiting_cost_usd_m.2|.0f}}).
+million USD (5-95%: {{scenarios.strait_waiting_cost_usd_m.0|.0f}}-{{scenarios.strait_waiting_cost_usd_m.2|.0f}}),
+probably on the high side: every waiting ship, whatever its size, is charged the assumed rate of a 14,000 TEU ship.
 A second Gulf fuel shock adds a median {{scenarios.gulf_cape_cost_change_usd_per_teu.1|.0f}} USD per TEU to
 the Cape loop (5-95%: {{scenarios.gulf_cape_cost_change_usd_per_teu.0|.0f}}-{{scenarios.gulf_cape_cost_change_usd_per_teu.2|.0f}})
 but adds an Alert in only {{scenarios.ladder.gulf.p_level2_attributable|.1%}} of draws: the monitor has no
 price indicator, and Hormuz traffic, already re-baselined after its 2026 collapse, cannot fall far. A
 Red Sea reopening adds no alarms at all, because the route detectors only look for falls in
 Bab el-Mandeb and Suez traffic and rises at the Cape; the calibrated model predicts relief in Singapore,
-and Suez is cheaper than the Cape in {{scenarios.reopen_p_suez_cheaper|.0%}} of draws. The noise model
+and Suez is cheaper than the Cape in {{scenarios.reopen_p_suez_cheaper|.0%}} of draws, a share set mainly by the
+assumed premium range (0.1-1.0%). None of these shares is a forecast: they count draws from assumed ranges,
+and no scenario is given a probability of happening. The noise model
 over-alarms on Suez and Bab el-Mandeb and never alarms on Malacca or the port indicators
 (`outputs/maritime/scenario_noise_check.csv`), so the absolute shares carry that bias.
 
@@ -217,7 +240,7 @@ before these figures are used as a benchmark.
 # 5. Limitations
 
 - **One episode.** The model is calibrated to one diversion. Its Singapore block is linear and
-  symmetric, so the predicted relief on reopening is an extrapolation, and the re-routing friction is an
+  symmetric and mostly fails out of sample (section 4.2), so the predicted relief on reopening is an extrapolation, and the re-routing friction is an
   assumption, not an estimate.
 - **Global, not route-level, reliability.** The reliability index covers all trades; the model treats
   its 2024 fall as caused by the Red Sea alone.
@@ -234,10 +257,12 @@ before these figures are used as a benchmark.
 # 6. Conclusion
 
 Public data identify the first half of the chain well (routing, the Cape pipeline and the fall in
-schedule reliability) and the Singapore episode adequately, and they show that reliability fell at once
-while Singapore took months to bunch and recover. They say nothing direct about freight rates, which is
+schedule reliability), and they show that reliability fell at once while Singapore took months to bunch. The
+Singapore block describes 2024 but does not predict: its recovery time could not be fitted before the recovery,
+and TEU per call was still high in 2025. The data say nothing direct about freight rates, which is
 where the diagram rests on citations and assumptions. On costs, the Cape stays cheaper while war-risk
-premiums exceed about {{voyage.breakeven_war_risk_pct|.1f}}% of hull value per transit. On monitoring,
+premiums exceed about {{voyage.breakeven_war_risk_pct|.1f}}% of hull value per transit
+({{voyage.tornado_top_range_pct.0.0|.1f}}-{{voyage.tornado_top_range_pct.1.1|.1f}}% when one input moves). On monitoring,
 the activation ladder is well suited to sudden local losses of throughput, blind to price shocks, and
 by design silent about recoveries; a bunker-price indicator and a schedule-reliability series would
 close the first gap. The next steps are a same-season baseline for the detector, the interview and

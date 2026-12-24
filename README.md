@@ -7,15 +7,17 @@ against 8 labelled disruptions (2020–2026), a static dashboard and a tabletop 
 2023–2026 holdout (alarms firing at random at each indicator's own false-alarm rate would catch about 1.9
 and 2.5), at **0.79 false alarms per indicator-year**; the Bab el-Mandeb alarm was readable **152 days**
 before MPA's 30 May 2024 congestion statement.
-**Limits:** 8 events are too few for tight recall intervals; public data cannot see berth waits, yards or
-rates; this is a reproducible snapshot of data fetched 13 October 2026, not a live feed.
+**Limits:** 8 events are too few for tight recall intervals; one of the 8 holdout pairs (TEU per call) is not
+a clean test, because that indicator's form was chosen after seeing both periods; public data cannot see berth
+waits, yards or rates; this is a reproducible snapshot of data fetched 13 October 2026, not a live feed.
 
 **Dashboard:** https://luoaini1213.github.io/sg-logistics-resilience-monitor/
 
 **Maritime scenarios.** A causal loop diagram, a stock-and-flow model calibrated to the 2023-24 Red Sea
 diversion, a Suez-versus-Cape voyage-cost model, seeded forward scenarios read through the activation
 ladder, a small language-model extraction benchmark and a working paper: see
-[Maritime scenarios](#maritime-scenarios-loops-costs-and-forward-scenarios).
+[Maritime scenarios](#maritime-scenarios-loops-costs-and-forward-scenarios). The model describes 2023-24;
+its Singapore part mostly fails out of sample, and the costs and scenarios rest on assumed inputs.
 
 What it covers:
 
@@ -263,32 +265,49 @@ working paper ([`paper/working_paper.pdf`](paper/working_paper.pdf)).
   stocks, calibrated block by block to PortWatch container transits of Bab el-Mandeb and the Cape and
   Singapore container calls (weekly), Sea-Intelligence global schedule reliability and MPA TEU per call
   (monthly), July 2023 to December 2024 ([`sd_fit.svg`](outputs/maritime/figures/sd_fit.svg)).
-  - Fit (R²): Bab el-Mandeb 0.96, Cape 0.91, schedule reliability 0.93, Singapore calls 0.66,
+  - Fit (R², in sample): Bab el-Mandeb 0.96, Cape 0.91, schedule reliability 0.93, Singapore calls 0.66,
     TEU per call 0.82.
   - The profiled onset is 14 December 2023 (95% range 30 November to 16 December); the event list
     documents 15 December. 74% of the pre-crisis Bab el-Mandeb container traffic diverted, and the
     diverted ships reached the Cape about 13 days later.
   - Reliability fell with no measurable delay: the capacity-absorption delay sits at the bottom of its
-    search range and the profile rejects more than 10 days. Singapore's bunching built and faded with a
-    time constant of 166 days (95% interval 131 to 201). The smooth model reaches a 13.3% fall in calls
-    where the data show 22.2%.
+    search range and the profile rejects more than 10 days. Within 2024, Singapore's bunching is fitted by
+    a time constant of 166 days (95% interval 131 to 201). The interval takes two assumptions as given
+    (full adaptation, equal build-up and recovery times) and understates the uncertainty: holding the
+    absorption delay at 30 days, which fits reliability worse but both Singapore series better, moves the
+    estimate to 128. The smooth model reaches a 13.3% fall in calls where the data
+    show 22.2%.
+  - **Out of sample** ([`sd_holdout.csv`](outputs/maritime/sd_holdout.csv)), against a flat line at the
+    mean of the fitted data since January 2024:
+    - Fitted to June 2024 only, the Singapore time constant runs to the 400-day end of its search range,
+      and the July-December 2024 errors are larger than the flat line's: RMSE 34.9 against 12.3 calls a
+      week, 415 against 129 TEU per call. The recovery time is known only from having seen the recovery.
+    - Run on through 2025, the full fit does better on calls (10.4 against 20.3) but not on TEU per
+      call (327 against 101): the model has it falling back to 2,781 on average, and it stayed at 3,074.
+    - For routing and reliability the model and the flat line are within about 10% of each other.
   - Estimates, intervals and which parameters are assumed: [`sd_parameters.csv`](outputs/maritime/sd_parameters.csv).
 - **Voyage economics** (`voyage.py`). A 14,000 TEU ship on a Shanghai-Singapore-Rotterdam-Hamburg-Antwerp
   loop: the Cape round voyage takes 78.51 days against 66.75 via Suez, needs 1.68 more ships for a weekly
   service and burns 1,902 t more fuel. Suez is cheaper only below a war-risk premium of
   **0.302% of hull value per transit**; at the 1% reported for the southern Red Sea in July 2026 the
-  Cape is cheaper by 99.68 USD per TEU. The bunker price, the length of the Cape detour and the Cape
-  speed move the break-even most ([`voyage_tornado.svg`](outputs/maritime/figures/voyage_tornado.svg)).
+  Cape is cheaper by 99.68 USD per TEU. The charter rate (60,000 USD a day), hull value (150 million USD)
+  and canal tonnage are assumptions, not sourced figures. Moving one input at a time puts the break-even
+  anywhere from 0.10% to 0.62%, and errors in several inputs at once would widen that, so the
+  model does not settle the choice near the 0.3% reported before July 2026. The bunker price, the length of
+  the Cape detour and the Cape speed move it most ([`voyage_tornado.svg`](outputs/maritime/figures/voyage_tornado.svg)).
 - **Forward scenarios** (`scenarios.py`): 2,000 seeded draws each over 26 weeks from 5 October 2026,
   through the selected detector and the ladder, with the same noise as a noise-only control so that
-  increments are attributable ([`scenario_ladder.csv`](outputs/maritime/scenario_ladder.csv)).
+  increments are attributable ([`scenario_ladder.csv`](outputs/maritime/scenario_ladder.csv)). These are
+  what-if runs, not forecasts: every range drawn from is an assumption, no scenario is given a
+  probability, and each run starts from a quiet baseline, not from the actual Level 3 posture.
   - Singapore Strait incident: an Alert caused by the incident in 41% of draws, a median 11 days after
-    it; waiting ships cost a median 48 million USD.
+    it; waiting ships cost a median 48 million USD. That charges every waiting ship, whatever its
+    size, the assumed rate of a 14,000 TEU ship, so it is probably on the high side.
   - Gulf escalation with a second fuel shock: a median 99 USD per TEU more on the Cape loop (5-95%:
     61 to 138), but an Alert caused by it in only 1.4% of draws, because the monitor has no price
     indicator.
   - Red Sea reopening: no alarm caused by it (the route detectors look one way); Suez is cheaper than
-    the Cape in 37% of draws.
+    the Cape in 37% of draws, a share set mainly by the assumed premium range (0.1-1.0%).
   - Noise alone reaches Alert in 41% of draws, and the noise model's per-indicator false-alarm rates
     differ from the real ones ([`scenario_noise_check.csv`](outputs/maritime/scenario_noise_check.csv)).
 - **Language-model extraction** (`extraction.py`, `scripts/run_llm_extraction.py`). 19 passages
@@ -301,8 +320,9 @@ working paper ([`paper/working_paper.pdf`](paper/working_paper.pdf)).
   0.16 and 0.33; `gemma3:4b` 0.53 and 0.44
   ([`extraction_scores.csv`](outputs/maritime/extraction_scores.csv)). Two runs of `qwen3.5:4b` with the same
   settings shared 41 of 43 distinct links, so the runs are close to but not exactly
-  repeatable. The models are not called by the build or CI; their outputs are committed. The texts' terms do not allow
-  republishing them, so the repository keeps only hashes, anchor phrases and quotes of at most 14 words.
+  repeatable. The models are not called by the build or CI; their outputs are committed. MPA's and MOT's terms do not
+  allow republishing their pages (the UNCTAD report is CC BY 3.0 IGO), so the repository keeps only
+  hashes, anchor phrases and quotes of at most 14 words.
 - **Workshop pack** ([`workshop/`](workshop/)): an industry interview guide and a half-day workshop
   agenda built around the diagram. A one-page research-proposal outline is in
   [`paper/research_proposal_outline.md`](paper/research_proposal_outline.md).
@@ -366,11 +386,11 @@ fourth-order convergence, the calibration on data generated from known parameter
 logic and ladder against `detect.detect` and `backtest.posture`, Monte Carlo determinism under the fixed
 seed, the extraction scoring on hand-made sets, the provenance labels, and the numbers in this README,
 the paper and the workshop pack against `outputs/maritime/summary.json`. `tests/mutate_maritime.py` plants
-43 bugs in the maritime modules, each run against the tests of the module it changes, after a no-op
+45 bugs in the maritime modules, each run against the tests of the module it changes, after a no-op
 control that must survive. The first full run caught all of them; while the mutants were being written,
 three were found to have no test that could catch them (a provenance check accepting unlabelled rows,
 the autocorrelation inflation dropped, the onset interval ignoring it), and those tests were added
-before that run. The current run catches 43 of 43
+before that run; two for the out-of-sample check came later. The current run catches 45 of 45
 ([`outputs/mutation_maritime_run.txt`](outputs/mutation_maritime_run.txt)). The language models, the corpus
 download, `searoute` and the PDF build are not run by CI; their committed outputs are checked instead
 (hashes of the passages, the codebook and the paper's Markdown source).

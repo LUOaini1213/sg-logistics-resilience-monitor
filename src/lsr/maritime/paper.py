@@ -58,6 +58,14 @@ def t_sd_fit() -> str:
     return md_table(["Series", "n", "R²", "MAPE %"], rows)
 
 
+def t_sd_holdout() -> str:
+    names = {"bab": "Bab el-Mandeb transits (weekly)", "cape": "Cape transits (weekly)",
+             "glp": "Schedule reliability (%)", "calls": "Singapore calls (weekly)", "tpc": "Singapore TEU per call"}
+    rows = [[f"{r['case']}, tested to {r['test_to']}", names[r["series"]], r["n"], f"{float(r['rmse_model']):.1f}",
+             f"{float(r['rmse_flat']):.1f}"] for r in read_csv(OUT / "sd_holdout.csv")]
+    return md_table(["Fit and test", "Series", "n", "RMSE, model", "RMSE, flat line"], rows, "llrrr")
+
+
 def t_voyage() -> str:
     c = {r["routing"]: r for r in read_csv(OUT / "voyage_costs.csv")}
     lines = [("Round-voyage days", "round_voyage_days", "{:.1f}"), ("Ships for a weekly service", "ships_for_weekly_service", "{:.1f}"),
@@ -91,7 +99,7 @@ def t_extraction() -> str:
                      "Verbatim quotes"], rows, "lrrrrrrr")
 
 
-TABLES = {"sd_parameters": t_sd_parameters, "sd_fit": t_sd_fit, "voyage": t_voyage, "scenarios": t_scenarios,
+TABLES = {"sd_parameters": t_sd_parameters, "sd_fit": t_sd_fit, "sd_holdout": t_sd_holdout, "voyage": t_voyage, "scenarios": t_scenarios,
           "extraction": t_extraction}
 
 
