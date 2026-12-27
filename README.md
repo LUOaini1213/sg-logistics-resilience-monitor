@@ -13,7 +13,7 @@ waits, yards or rates; this is a reproducible snapshot of data fetched 13 Octobe
 
 **Dashboard:** https://luoaini1213.github.io/sg-logistics-resilience-monitor/
 
-**For a reader in a hurry:** [Seeing port delays coming](brief/brief.pdf), a two-page practice brief with options and a recommendation.
+**For a reader in a hurry:** [A weekly check of public shipping data](brief/brief.pdf), a two-page practice brief with options and a recommendation.
 Every figure in it is taken from the data when it is built (`python brief/build.py`).
 
 **Maritime scenarios.** A causal loop diagram, a stock-and-flow model calibrated to the 2023-24 Red Sea
@@ -110,7 +110,7 @@ free historical download that can be redistributed in a public repository.
   used as a level (see "Design decisions" below). MPA's 30 May 2024 statement noted that "the number of
   containers handled per vessel has also increased"; this indicator measures exactly that.
 - Each indicator has a stress direction. Transits and calls are stressed when they **drop**. Cape of Good
-  Hope transits (diversions) and TEU per call (bunching) are stressed when they **rise**.
+  Hope transits (diversions) and TEU per call (more unloaded here to catch up) are stressed when they **rise**.
 
 **Detector** (`src/lsr/detect.py`):
 

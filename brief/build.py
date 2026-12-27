@@ -5,6 +5,7 @@ python brief/build.py      writes brief/brief.html, brief/chart.png and, if play
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import matplotlib
@@ -16,6 +17,7 @@ import pandas as pd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
+SIX = ["cp_bab", "cp_suez", "cp_cape", "sg_calls_container", "sg_teu_per_call", "gscpi"]  # the figures proposed for the trial
 INK, SOFT, BLUE, ORANGE = "#1c2526", "#5c6764", "#1757ac", "#c2410c"
 
 
@@ -43,11 +45,21 @@ def figures() -> dict[str, str]:
     lead = pd.read_csv(ROOT / "outputs" / "sg_lead.csv").set_index("indicator")
     s = json.loads((ROOT / "outputs" / "summary.json").read_text(encoding="utf-8"))
     grow = {n: first_eight_months(x, 2026) / first_eight_months(x, 2025) - 1 for n, x in (("teu", teu), ("air", air))}
-    h, calls = s["holdout"], pd.read_csv(ROOT / "outputs" / "sg_lead.csv").reference.iloc[0]
+    h, said = s["holdout"], lead.reference.iloc[0]
+    found = pd.read_csv(ROOT / "outputs" / "detections.csv")
+    news = found[(found.event == "red_sea_2023") & (found.indicator == "cp_bab")].iloc[0]
+    events = pd.read_csv(ROOT / "data" / "events.csv")
+    late = found[found.event.isin(events[events.split == "holdout"].event_id)]
+    alarms = pd.read_csv(ROOT / "outputs" / "alarms.csv")
+    false = alarms[(alarms.period == "holdout") & ~alarms.true_alarm & alarms.indicator.isin(SIX)]
     return {
-        "teu": f"{first_eight_months(teu, 2026) / 1000:.1f}", "teu_up": f"{100 * grow['teu']:.0f}", "air": f"{first_eight_months(air, 2026) / 1e6:.2f}", "air_up": f"{100 * grow['air']:.0f}",
-        "lead_bab": str(lead.lead_days["cp_bab"]), "known_bab": day(lead.known["cp_bab"]), "said": day(calls),
-        "lead_calls": str(lead.lead_days["sg_calls_container"]), "late_teu": str(-lead.lead_days["sg_teu_per_call"]), "false_year": f"{h['fa_per_indicator_year'] * s['n_indicators']:.0f}", "caught": str(h["detected"]), "pairs": str(h["pairs"]), "indicators": str(s["n_indicators"]), "events": str(s["n_events"]),
+        "teu": f"{first_eight_months(teu, 2026) / 1000:.1f}", "teu_up": f"{100 * grow['teu']:.0f}",
+        "air": f"{first_eight_months(air, 2026) / 1e6:.2f}", "air_up": f"{100 * grow['air']:.0f}",
+        "lead_bab": str(lead.lead_days["cp_bab"]), "known_bab": day(lead.known["cp_bab"]), "said": day(said), "after_news": str(int(news.lag_known_days)),
+        "late_teu": str(-lead.lead_days["sg_teu_per_call"]), "six_false": f"{len(false) / (h['indicator_years'] / s['n_indicators']):.0f}",
+        "caught": str(h["detected"]), "pairs": str(h["pairs"]), "late_events": str(late.event.nunique()),
+        "one_crisis": str(int(late.event.isin(["red_sea_2023", "sg_congestion_2024"]).sum())),
+        "in_alarm": {3: "three", 4: "four", 5: "five"}[len(re.findall(r"\w+", s["posture_active"]))], "indicators": str(s["n_indicators"]),
     }
 
 
@@ -58,7 +70,7 @@ def draw() -> None:
     calls = q[q.portname.str.contains("Singapore")].groupby("date").portcalls_container.sum().rolling(7).mean()
     lead = pd.read_csv(ROOT / "outputs" / "sg_lead.csv", parse_dates=["known", "reference"]).set_index("indicator")
     plt.rcParams.update({"font.family": ["Segoe UI", "DejaVu Sans"], "font.size": 10, "text.color": INK})
-    fig, axes = plt.subplots(2, 1, figsize=(7.4, 3.7), sharex=True, gridspec_kw={"hspace": 0.42})
+    fig, axes = plt.subplots(2, 1, figsize=(7.4, 2.75), sharex=True, gridspec_kw={"hspace": 0.5})
     said = lead.reference.iloc[0]
     for ax, s, key, title in ((axes[0], bab, "cp_bab", "Ships a day through Bab el-Mandeb, the gate to the Red Sea"), (axes[1], calls, "sg_calls_container", "Container ships a day calling at Singapore")):
         s = s["2023-10-01":"2024-07-31"]
@@ -66,8 +78,8 @@ def draw() -> None:
         ax.axvline(lead.known[key], color=ORANGE, lw=1.6)
         ax.axvline(said, color=INK, lw=1.2, ls=(0, (3, 2)))
         ax.set_title(title, loc="left", fontsize=10.5)
-        ax.set_ylim(0, s.max() * 1.12)
-        ax.annotate(f"alarm, {lead.lead_days[key]} days earlier", (lead.known[key], s.max() * 1.1), xytext=(-5, 0), textcoords="offset points", va="top", ha="right", color=ORANGE, fontsize=9.5)
+        ax.set_ylim(0, s.max() * 1.3)
+        ax.annotate(f"alarm, {lead.known[key].day} {lead.known[key]:%B}", (lead.known[key], s.max() * 1.27), xytext=(-5, 0), textcoords="offset points", va="top", ha="right", color=ORANGE, fontsize=9.5)
         for side in ("top", "right", "left"):
             ax.spines[side].set_visible(False)
         ax.tick_params(length=0, colors=SOFT)

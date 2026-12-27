@@ -20,8 +20,14 @@ def test_the_page_is_built_from_the_data():
 
 def test_the_figures():
     f = b.figures()
-    assert (f["lead_bab"], f["lead_calls"], f["late_teu"]) == ("152", "63", "16")
-    assert f["teu"] == "30.7" and f["air"] == "1.47" and 12 <= int(f["false_year"]) <= 14
+    assert (f["lead_bab"], f["after_news"], f["late_teu"]) == ("152", "15", "16")
+    assert f["teu"] == "30.7" and f["air"] == "1.47" and f["six_false"] == "6"
+    assert (f["caught"], f["pairs"], f["late_events"], f["one_crisis"], f["in_alarm"]) == ("8", "8", "5", "5", "four")
+
+
+def test_the_lead_is_never_given_without_what_the_agencies_said():
+    text = (ROOT / "brief" / "brief.html").read_text(encoding="utf-8")
+    assert "since late 2023" in text and "not faster than the news" in text
 
 
 def test_two_pages():
