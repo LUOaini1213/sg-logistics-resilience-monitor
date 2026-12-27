@@ -13,6 +13,9 @@ waits, yards or rates; this is a reproducible snapshot of data fetched 13 Octobe
 
 **Dashboard:** https://luoaini1213.github.io/sg-logistics-resilience-monitor/
 
+**For a reader in a hurry:** [Seeing port delays coming](brief/brief.pdf), a two-page practice brief with options and a recommendation.
+Every figure in it is taken from the data when it is built (`python brief/build.py`).
+
 **Maritime scenarios.** A causal loop diagram, a stock-and-flow model calibrated to the 2023-24 Red Sea
 diversion, a Suez-versus-Cape voyage-cost model, seeded forward scenarios read through the activation
 ladder, a small language-model extraction benchmark and a working paper: see
