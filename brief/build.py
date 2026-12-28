@@ -1,6 +1,6 @@
 """The two-page policy brief: every figure is taken from data/ and outputs/ when it is built.
 
-python brief/build.py      writes brief/brief.html, brief/chart.png and, if playwright is installed, brief/brief.pdf
+python brief/build.py      writes brief/brief.html, brief/chart.png (needs matplotlib) and, if playwright is installed, brief/brief.pdf
 """
 from __future__ import annotations
 
@@ -8,12 +8,7 @@ import json
 import re
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.dates as mdates  # noqa: E402
-import matplotlib.pyplot as plt  # noqa: E402
-import pandas as pd  # noqa: E402
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
@@ -64,6 +59,10 @@ def figures() -> dict[str, str]:
 
 
 def draw() -> None:
+    import matplotlib  # only for the picture: the tests do without it
+    matplotlib.use("Agg")
+    import matplotlib.dates as mdates
+    import matplotlib.pyplot as plt
     p = pd.read_csv(ROOT / "data" / "raw" / "portwatch_chokepoints_daily.csv", parse_dates=["date"])
     q = pd.read_csv(ROOT / "data" / "raw" / "portwatch_ports_daily.csv", parse_dates=["date"])
     bab = p[p.portname.str.startswith("Bab")].set_index("date").n_total.rolling(7).mean()
